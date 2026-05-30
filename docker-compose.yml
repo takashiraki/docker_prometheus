@@ -26,7 +26,7 @@ services:
     networks:
       - my_proxy_network
   tempo:
-    image: grafana/tempo:2.8.1
+    image: grafana/tempo:2.10.5
     container_name: ${TEMPO_CONTAINER_NAME}
     environment:
       - VIRTUAL_HOST=${TEMPO_VIRTUAL_HOST}
@@ -40,6 +40,30 @@ services:
     networks:
       - my_proxy_network
 
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:latest
+    container_name: ${OTEL_COLLECTOR_CONTAINER_NAME:-my-otel-collector}
+    command: ["--config=/etc/otel-collector-config.yaml"]
+    volumes:
+      - ./otel-collector/otel-collector-config.yaml:/etc/otel-collector-config.yaml
+    networks:
+      - my_proxy_network
+    restart: unless-stopped
+
+  loki:
+    image: grafana/loki:3.3.2
+    container_name: ${LOKI_CONTAINER_NAME:-my-loki}
+    environment:
+      - VIRTUAL_HOST=${LOKI_VIRTUAL_HOST}
+      - VIRTUAL_PORT=${LOKI_VIRTUAL_PORT}
+    volumes:
+      - ./loki:/etc/loki
+      - loki_data:/loki
+    command: ["-config.file=/etc/loki/loki.yaml"]
+    restart: unless-stopped
+    networks:
+      - my_proxy_network
+
 networks:
   my_proxy_network:
     external: true
@@ -48,3 +72,4 @@ volumes:
   prometheus_data:
   grafana_data:
   tempo_data:
+  loki_data:
